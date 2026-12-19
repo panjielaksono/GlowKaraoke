@@ -1,0 +1,1 @@
+Requires Python 3 and desktop Chrome. Extract first. Windows: double click Start.cmd. Mac/Linux: run python3 Glow.py in this folder. Open http://localhost:3000 in Chrome. Stop with Ctrl+C. Alternatively serve index.html on localhost using your own server. YouTube receives video requests and LRCLIB receives song searches. Timing corrections stay in your browser.
