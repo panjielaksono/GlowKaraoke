@@ -15,6 +15,9 @@ header,main,footer,form,.controls{display:flex;align-items:center;gap:12px}heade
 #manual-form label{display:grid;gap:5px;flex:1;min-width:115px}
 #manual-form input{padding:8px;background:#100e1e88;border-radius:6px}
 #manual-error{display:block;margin-top:6px}
+#mix-timing{margin:0 5vw 16px}
+#mix-timing summary{cursor:pointer;width:max-content}
+#mix-step{width:7em;padding:8px;background:#100e1e88;border-radius:6px}
 </style>
 <style id=theme>
 .verse{position:relative;overflow:hidden;mask-image:linear-gradient(transparent,#000 22% 78%,transparent);font:700 clamp(23px,3vw,58px)/1.19 system-ui;letter-spacing:-.035em}
@@ -25,6 +28,11 @@ header,main,footer,form,.controls{display:flex;align-items:center;gap:12px}heade
 <div id=sky></div><header><strong>◖ Glow</strong><form id=play-form><input id=video-link aria-label="YouTube link" placeholder="Paste a YouTube video or playlist link" required><button>Play ↗</button></form><button id=float>▣　Float lyrics</button></header>
 <main><article><div id=media><div id=demo><button id=preview>▶　Preview lyrics</button></div></div><h2 id=song>Afterglow</h2><small id=artist>Glow · Silent timing demo</small></article><div id=lyrics class=verse></div></main>
 <footer><span id=info role=status>Try the demo or paste a link to play music.</span><div class=controls>Lyrics <button id=early>Earlier</button><span id=shift>0.0s</span><button id=late>Later</button></div></footer>
+<details id=mix-timing hidden><summary>Mix timing</summary>
+<label>Timing change per chapter (seconds) <input id=mix-step type=number step=0.25 value=0></label>
+<small>Enter −5 for 0 s, −5 s, −10 s, and so on.</small>
+<button type=button id=reset-chapter-timing hidden>Use mix timing for this chapter</button>
+</details>
 <details id=manual hidden><summary>Match a song manually</summary>
 <form id=manual-form>
 <label>Artist<input id=manual-artist required></label>
@@ -60,7 +68,26 @@ function tick(){
  a.style.transform='translateY('+(v.clientHeight*.47-l.offsetTop-l.offsetHeight/2)+'px)'
  }}
 $('preview').onclick=()=>{playing=!playing;$('preview').textContent=playing?'Ⅱ　Pause demo':'▶　Preview lyrics'}
-function adjust(d){offset+=d;$('shift').textContent=offset.toFixed(2)+'s';if(timingKey)try{localStorage.setItem('glow:'+timingKey,offset)}catch{}}
+function showOffset(value){
+ offset=value
+ $('shift').textContent=offset.toFixed(2)+'s'
+ $('reset-chapter-timing').hidden=selectedSong?.override===undefined
+}
+function savedOffset(key){
+ try{
+  const saved=localStorage.getItem('glow:'+key)
+  if(saved!==null&&Number.isFinite(Number(saved)))return Number(saved)
+ }catch{}
+}
+function adjust(d){
+ const value=offset+d
+ if(selectedSong?.chapterIndex!==undefined)selectedSong.override=value
+ showOffset(value)
+ if(timingKey)try{
+  const key=selectedSong?.chapterIndex===undefined?timingKey:'chapter-override:'+timingKey
+  localStorage.setItem('glow:'+key,value)
+ }catch{}
+}
 $('early').onclick=()=>adjust(-.25);$('late').onclick=()=>adjust(.25)
 $('float').onclick=async()=>{
  try{if(pip){pip.close();return}
@@ -89,6 +116,12 @@ function songDetails(title,author=''){
 function normalize(value){
  return (value||'').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 }
+function offsetKey(song){
+ return song.kind==='video'?id:id+':'+song.kind+':'+song.start+':'+normalize(song.artist+' '+song.name)
+}
+function chapterOffset(chapter){
+ return chapter.override??(chapter.chapterIndex===0?0:chapter.chapterIndex*video.mixStep)
+}
 async function lookup(g,{name,artist,duration,start,kind,noMatch}){
  info.textContent='Looking for synced lyrics…'
  try{
@@ -114,10 +147,8 @@ function selectSong(song){
  selectedSong=song
  const g=++generation
  rows=[]
- timingKey=song.kind==='video'?id:id+':'+song.kind+':'+song.start+':'+normalize(song.artist+' '+song.name)
- offset=0
- try{offset=Number(localStorage.getItem('glow:'+timingKey))||0}catch{}
- adjust(0)
+ timingKey=offsetKey(song)
+ showOffset(song.chapterIndex===undefined?savedOffset(timingKey)??0:chapterOffset(song))
  $('song').textContent=song.name
  $('artist').textContent=song.artist
  render()
@@ -127,7 +158,7 @@ function selectSong(song){
 
 function updateSong(){
  if(!video||video.manual||!video.chapters)return
- const index=video.chapters.findLastIndex(chapter=>chapter.start<=t)
+ const index=video.chapters.findLastIndex(chapter=>t>=Math.max(0,chapter.start+chapterOffset(chapter)))
  if(index>=0)selectSong(video.chapters[index])
  else selectSong(video.beforeChapters)
 }
@@ -147,10 +178,17 @@ async function loadVideoLyrics(data,duration){
   if(request!==chapterRequest)return
   const available=chapters.filter(chapter=>chapter.start<duration)
   if(available.some(chapter=>songDetails(chapter.title).artist)){
+   current.mixStep=savedOffset('mix-step:'+id)??0
+   $('mix-step').value=current.mixStep
+   $('mix-timing').hidden=false
    current.chapters=available.map(({title,start},i)=>{
     const details=songDetails(title)
-    return {...details,start,kind:'chapter',duration:(available[i+1]?.start??duration)-start,
+    const chapter={...details,start,kind:'chapter',chapterIndex:i,duration:(available[i+1]?.start??duration)-start,
      message:details.artist?'':'This chapter has no artist and song label. Match it manually below.'}
+    const key=offsetKey(chapter)
+    // Older versions saved zero when opening an untouched chapter.
+    chapter.override=savedOffset('chapter-override:'+key)??(savedOffset(key)||undefined)
+    return chapter
    })
    current.beforeChapters={...current,kind:'chapter',message:'Waiting for the first song chapter.'}
    updateSong()
@@ -171,8 +209,10 @@ function resetLyrics(videoId=''){
  id=videoId
  timingKey=''
  rows=[]
- offset=0
- adjust(0)
+ showOffset(0)
+ $('mix-step').value=0
+ $('mix-timing').open=false
+ $('mix-timing').hidden=true
  $('manual-form').reset()
  $('manual').open=false
  $('manual').hidden=!id
@@ -189,6 +229,25 @@ function parseStart(value){
  const parts=value.split(':').map(Number)
  if(parts.length===3&&parts[1]>=60)return NaN
  return parts.reduce((seconds,part)=>seconds*60+part,0)
+}
+$('mix-step').onchange=()=>{
+ if(!video?.chapters)return
+ const value=$('mix-step').valueAsNumber
+ if(!Number.isFinite(value)){$('mix-step').value=video.mixStep;return}
+ video.mixStep=value
+ try{localStorage.setItem('glow:mix-step:'+id,value)}catch{}
+ if(selectedSong?.chapterIndex!==undefined)showOffset(chapterOffset(selectedSong))
+ tick()
+}
+$('reset-chapter-timing').onclick=()=>{
+ if(selectedSong?.chapterIndex===undefined)return
+ delete selectedSong.override
+ try{
+  localStorage.removeItem('glow:chapter-override:'+timingKey)
+  localStorage.removeItem('glow:'+timingKey)
+ }catch{}
+ showOffset(chapterOffset(selectedSong))
+ tick()
 }
 $('use-time').onclick=()=>{
  $('manual-start').value=(player?.getCurrentTime?.()||0).toFixed(2)
