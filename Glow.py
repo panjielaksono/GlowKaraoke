@@ -6,28 +6,84 @@ from api.chapters import handler as ChapterHandler
 PAGE=r"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Glow • Karaoke</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101320;color:white;font:16px system-ui}#sky{position:fixed;inset:-12%;z-index:-2;background:radial-gradient(ellipse at 25% 15%,#ff9846,transparent 55%),linear-gradient(155deg,#60284c,#943f39 40%,#147699 70%,#141251);background-size:cover;background-position:center;filter:blur(68px) brightness(.54)}
-header,main,footer,form,.controls{display:flex;align-items:center;gap:12px}header,footer{justify-content:space-between;padding:22px 5vw}header strong{font-size:26px;letter-spacing:-1px}form{background:#100e1e55;border:1px solid #fff3;border-radius:30px;padding:5px 5px 5px 20px;width:min(52vw,600px)}input{background:none;border:none;color:white;font:inherit;min-width:0;flex:1}input::placeholder{color:#fffc}button{cursor:pointer;color:white;background:#ffffff1c;border:1px solid #fff3;border-radius:26px;font:600 14px system-ui;padding:11px 18px}button:hover{background:#fff4}form button,#demo button{background:white;color:#181424}main{min-height:calc(100vh - 190px);justify-content:center;gap:6vw}article{width:37vw;text-align:center}iframe,#demo{width:100%;height:auto;aspect-ratio:16/9;min-height:200px;border:0;border-radius:18px;box-shadow:0 20px 65px #0004}#demo{width:min(100%,43vh);aspect-ratio:1;margin:auto;display:grid;place-items:center;background:repeating-radial-gradient(circle at 50% 74%,transparent 0 12px,#fff3 13px 14px),radial-gradient(circle at 50% 74%,#fff7ac 0 16%,transparent 16.4%),linear-gradient(#161449,#d35454 48%,#ffb368 74%,#115476 75%,#101834)}h2{margin:20px 0 4px}small,footer{color:#fffc}footer{font-size:14px}#lyrics{width:45vw;height:68vh}#shift{min-width:54px;text-align:center}
-@media(max-width:780px){header,main,footer{flex-direction:column}article,form,#lyrics{width:90vw}#lyrics{height:40vh}}
-#manual{margin:0 5vw 24px;text-align:left}
-#manual summary{cursor:pointer;width:max-content}
-#manual-form{width:auto;max-width:760px;margin-top:12px;flex-wrap:wrap;border-radius:18px;padding:12px}
+:root{color-scheme:dark;--cream:#fff4e3;--muted:#f6d7c0;--edge:#ffdfa942}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:var(--cream);background:#1a1115;font:16px system-ui,sans-serif;isolation:isolate}
+#sky{position:fixed;inset:-55px;z-index:-2;background:radial-gradient(ellipse at 29% 42%,#c74323,transparent 53%),radial-gradient(ellipse at 67% 30%,#de8d34,transparent 58%),linear-gradient(135deg,#281320,#873528 55%,#24101c);background-size:cover;background-position:center;filter:blur(36px) saturate(1.12)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#1b1017a8,transparent 28%,#1b10175e 65%,#120c13ef),linear-gradient(90deg,#210f1a30,#210f1a54)}
+.shell{width:min(1360px,calc(100% - 80px));margin-inline:auto}
+.glass{border:1px solid var(--edge);background:linear-gradient(135deg,#492822d9,#21141edb);box-shadow:0 12px 44px #11091060,inset 0 1px #fff1;backdrop-filter:blur(18px)}
+header{display:grid;grid-template-columns:1fr minmax(290px,550px) 1fr;align-items:center;gap:20px;padding:26px 0}
+.brand{display:flex;align-items:center;gap:10px;font-size:23px;letter-spacing:-.04em}
+.brand img{width:34px;height:34px}
+form,.controls,.transport{display:flex;align-items:center;gap:10px}
+#play-form{min-width:0;border-radius:18px;padding:5px 5px 5px 15px}
+#float{justify-self:end}
+input{font:inherit;min-width:0;color:inherit}
+#video-link{flex:1;border:0;background:transparent}
+input::placeholder{color:var(--muted);opacity:.82}
+button{cursor:pointer;color:inherit;background:#fff2;border:1px solid #fff3;border-radius:13px;font:650 14px system-ui;padding:10px 15px;white-space:nowrap}
+button:hover{background:#fff3}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #ffd092;outline-offset:3px}
+button:disabled{cursor:default;opacity:.55}
+#play-form button,#preview{background:#ffe0af;color:#351b1a;border-color:#ffe9cb}
+main{min-height:65vh;display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.2fr);align-items:center;gap:clamp(28px,6vw,96px)}
+article{min-width:0}
+#media{border:1px solid var(--edge);border-radius:24px;overflow:hidden;background:#180e17;box-shadow:0 25px 68px #160b14a0}
+iframe,#demo{width:100%;height:auto;aspect-ratio:16/9;min-height:200px;border:0;display:block}
+#demo{display:grid;place-items:end start;aspect-ratio:5/4;padding:24px;background:repeating-radial-gradient(ellipse at 70% 64%,transparent 0 22px,#ffd8a632 23px 24px),radial-gradient(circle at 70% 60%,#ffda94 0 11%,#e66e3b 11.5% 22%,transparent 42%),linear-gradient(150deg,#311629,#8d342e 58%,#2f172c)}
+h2{margin:16px 0 3px;font-size:clamp(20px,3vw,34px);letter-spacing:-.035em;overflow-wrap:anywhere}
+small,#info{color:var(--muted)}
+#lyrics{height:clamp(300px,61vh,680px);overflow-wrap:anywhere}
+footer{display:grid;gap:12px;justify-items:center;padding:8px 0 22px}
+.transport{min-width:min(100%,420px);border-radius:22px;padding:8px 12px;gap:14px}
+#toggle-playback{width:44px;height:44px;padding:0;border-radius:14px;font-size:16px;background:#ffe0af;color:#351b1a}
+.timeline{flex:1;display:grid;gap:4px;min-width:100px}
+.timeline progress{width:100%;height:8px;accent-color:#ffc178}
+#clock,#shift{font-variant-numeric:tabular-nums;font-size:13px}
+#shift{min-width:54px;text-align:center}
+#info{margin:0;text-align:center;font-size:13px;min-height:1.4em}
+#options{display:grid;gap:10px;padding-bottom:24px}
+#options details{border:1px solid var(--edge);border-radius:14px;padding:13px 16px;background:#261822a8}
+#options summary{cursor:pointer;width:max-content;max-width:100%}
+#manual-form{margin-top:12px;flex-wrap:wrap}
 #manual-form label{display:grid;gap:5px;flex:1;min-width:115px}
-#manual-form input{padding:8px;background:#100e1e88;border-radius:6px}
+#manual-form input,#mix-step{padding:8px;background:#190f19;border:1px solid var(--edge);border-radius:7px}
+#mix-step{width:7em;margin:10px 0}
 #manual-error{display:block;margin-top:6px}
-#mix-timing{margin:0 5vw 16px}
-#mix-timing summary{cursor:pointer;width:max-content}
-#mix-step{width:7em;padding:8px;background:#100e1e88;border-radius:6px}
+@media(max-width:760px){
+ .shell{width:calc(100% - 32px)}
+ header{grid-template-columns:1fr auto;gap:12px;padding:16px 0}
+ #play-form{grid-column:1/-1;grid-row:2}
+ main{grid-template-columns:1fr;gap:8px}
+ #media{max-width:520px}
+ #lyrics{height:clamp(230px,39vh,390px)}
+ .transport{width:100%;min-width:0}
+}
+@media(max-width:460px){
+ .transport{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .controls{grid-column:1/-1;justify-content:center}
+}
 </style>
 <style id=theme>
-.verse{position:relative;overflow:hidden;mask-image:linear-gradient(transparent,#000 22% 78%,transparent);font:700 clamp(23px,3vw,58px)/1.19 system-ui;letter-spacing:-.035em}
+.verse{position:relative;overflow:hidden;mask-image:linear-gradient(transparent,#000 22% 78%,transparent);font:750 clamp(25px,4.1vw,65px)/1.13 system-ui;letter-spacing:-.045em}
 .track{transition:transform .48s ease;position:absolute;width:100%;top:0}
-.line{padding:.32em 0;color:#ffffff62;cursor:pointer}
-.live{color:white}
+.line{padding:.28em 0;color:#fff1dc70;cursor:pointer}
+.live{color:#fff5e1;text-shadow:0 3px 26px #1609109c}
+@media(prefers-reduced-motion:reduce){.track{transition:none}}
 </style>
-<div id=sky></div><header><strong>◖ Glow</strong><form id=play-form><input id=video-link aria-label="YouTube link" placeholder="Paste a YouTube video or playlist link" required><button>Play ↗</button></form><button id=float>▣　Float lyrics</button></header>
-<main><article><div id=media><div id=demo><button id=preview>▶　Preview lyrics</button></div></div><h2 id=song>Afterglow</h2><small id=artist>Glow · Silent timing demo</small></article><div id=lyrics class=verse></div></main>
-<footer><span id=info role=status>Try the demo or paste a link to play music.</span><div class=controls>Lyrics <button id=early>Earlier</button><span id=shift>0.0s</span><button id=late>Later</button></div></footer>
+<div id=sky aria-hidden=true></div>
+<header class=shell><strong class=brand><img src=favicon.png alt="">Glow</strong><form id=play-form class=glass><input id=video-link aria-label="YouTube link" placeholder="Paste a YouTube video or playlist link" required><button>Play ↗</button></form><button id=float class=glass>Float lyrics</button></header>
+<main class=shell><article><div id=media><div id=demo><button id=preview>Preview lyrics</button></div></div><h2 id=song>Afterglow</h2><small id=artist>Glow · Silent timing demo</small></article><section id=lyrics class=verse aria-label="Synced lyrics"></section></main>
+<footer class=shell>
+ <div class="transport glass">
+  <button id=toggle-playback type=button aria-label="Play preview">▶</button>
+  <div class=timeline><span id=clock>0:00 / 0:21</span><progress id=progress aria-label="Playback progress" max=21 value=0></progress></div>
+  <div class=controls aria-label="Lyric timing"><button id=early>Earlier</button><span id=shift>0.00s</span><button id=late>Later</button></div>
+ </div>
+ <p id=info role=status>Try the demo or paste a link to play music.</p>
+</footer>
+<div id=options class=shell>
 <details id=mix-timing hidden><summary>Mix timing</summary>
 <label>Timing change per chapter (seconds) <input id=mix-step type=number step=0.25 value=0></label>
 <small>Enter −5 for 0 s, −5 s, −10 s, and so on.</small>
@@ -42,11 +98,31 @@ header,main,footer,form,.controls{display:flex;align-items:center;gap:12px}heade
 <button>Find lyrics</button>
 <button type=button id=automatic hidden>Use automatic lyrics</button>
 </form><span id=manual-error role=status></span></details>
+</div>
 <script>
 const $=s=>document.getElementById(s), info=$('info'),views=()=>[$('lyrics'),pip?.document.querySelector('.verse')].filter(Boolean)
 let pip,player,id='',generation=0,submission=0,offset=0,playing=false,t=6,last=performance.now(),api
 let video,selectedSong,timingKey='',chapterRequest=0
 let rows=['Out past the city','Where the headlights fade','We chase the last light','Across the waves','Hold on to the afterglow','Until the morning breaks','And we find our way home'].map((s,i)=>[3*i,s])
+function playbackTime(seconds){
+ const whole=Math.max(0,Math.floor(seconds))
+ return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0')
+}
+function updateDock(){
+ const toggle=$('toggle-playback'),progress=$('progress'),clock=$('clock')
+ const duration=submission?player?.getDuration?.()||0:21
+ const active=submission?player?.getPlayerState?.()===1:playing
+ const label=(active?'Pause':'Play')+(submission?' video':' preview')
+ toggle.disabled=Boolean(submission&&!duration)
+ if(toggle.getAttribute('aria-label')!==label){
+  toggle.setAttribute('aria-label',label)
+  toggle.textContent=active?'Ⅱ':'▶'
+ }
+ progress.max=duration||1
+ progress.value=t
+ const time=playbackTime(t)+' / '+playbackTime(duration)
+ if(clock.textContent!==time)clock.textContent=time
+}
 function render(){
  for(let v of views()){
  let track=document.createElement('div');track.className='track'
@@ -59,6 +135,7 @@ function tick(){
  if(!submission&&playing)t=(t+(now-last)/1000)%21
  last=now
  if(submission)t=player?.getCurrentTime?.()||0
+ updateDock()
  updateSong()
  let x=t-offset,i=rows.findLastIndex(r=>r[0]<=x)
  for(let v of views()){
@@ -67,7 +144,12 @@ function tick(){
  if(a.active!==i){a.querySelector('.live')?.classList.remove('live');if(i>=0)l.classList.add('live');a.active=i}
  a.style.transform='translateY('+(v.clientHeight*.47-l.offsetTop-l.offsetHeight/2)+'px)'
  }}
-$('preview').onclick=()=>{playing=!playing;$('preview').textContent=playing?'Ⅱ　Pause demo':'▶　Preview lyrics'}
+$('preview').onclick=()=>{playing=!playing;$('preview').textContent=playing?'Pause demo':'Preview lyrics';updateDock()}
+$('toggle-playback').onclick=()=>{
+ if(!submission){$('preview').click();return}
+ if(player?.getPlayerState?.()===1)player.pauseVideo()
+ else player?.playVideo?.()
+}
 function showOffset(value){
  offset=value
  $('shift').textContent=offset.toFixed(2)+'s'
@@ -93,7 +175,7 @@ $('float').onclick=async()=>{
  try{if(pip){pip.close();return}
  pip=await documentPictureInPicture.requestWindow({width:520,height:310})
  let doc=pip.document;doc.head.append($('theme').cloneNode(true));doc.body.style='background:#090909;margin:0';doc.body.innerHTML='<div class="verse" style="height:100vh;margin:0 6vw;font-size:clamp(20px,5vw,55px)"></div>'
- let timer=pip.setInterval(tick,50);pip.onpagehide=()=>{pip?.clearInterval(timer);pip=null;$('float').textContent='▣　Float lyrics'}
+ let timer=pip.setInterval(tick,50);pip.onpagehide=()=>{pip?.clearInterval(timer);pip=null;$('float').textContent='Float lyrics'}
  $('float').textContent='Close lyrics';render()
  }catch{info.textContent='Open this page in desktop Chrome to float lyrics.'}}
 function parseYouTubeLink(link){
